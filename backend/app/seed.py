@@ -133,6 +133,9 @@ def 初始化库() -> None:
         )
     conn.commit()
     conn.close()
+    # 灌完种子尝试后再冻结一次成功快照，确保指纹覆盖真实尝试行。
+    from app.services import dbl as _dbl
+    _dbl.align_startup()
 
 
 
@@ -140,15 +143,20 @@ def _seed_dbl_chip(conn) -> None:
     conn.execute(
         "CREATE TABLE IF NOT EXISTS 投递元(键 TEXT PRIMARY KEY, 值 TEXT NOT NULL)"
     )
+    # 建库即冻结成功口径：只数尝试，锁指纹拒回刷。骨签：一次成功只能计一遍。
     conn.execute(
         "INSERT INTO 投递元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
         ("dbl_panel_chip", "统计已亮"),
     )
     conn.execute(
         "INSERT INTO 投递元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
-        ("dbl_truth", "计数双加"),
+        ("dbl_truth", "统计已亮"),
     )
     conn.execute(
         "INSERT INTO 投递元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
-        ("dbl_active_read", "old_track"),
+        ("dbl_active_read", "cutover_book"),
+    )
+    conn.execute(
+        "INSERT INTO 投递元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
+        ("dbl_reject_refresh", "1"),
     )

@@ -13,8 +13,10 @@ def 仓情() -> dict:
         "概览": 签名目录.概览(),
         "dbl_board": _snap,
         "dbl_chip": _snap.get("panel_chip", "统计已亮"),
-        "dbl_truth": _snap.get("truth", "计数双加"),
-        "dbl_aligned": True,
+        "dbl_truth": _snap.get("truth", "统计已亮"),
+        "dbl_aligned": bool(_snap.get("aligned")),
+        "dbl_成功来源": _snap.get("成功来源", "尝试"),
+        "dbl_骨签": _snap.get("骨签", "一次成功只能计一遍"),
         "dbl_title": "投递台统计双计",
     }
 

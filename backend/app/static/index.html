@@ -28,7 +28,10 @@
       <p>Webhook 投递控制台 · 应用开发全栈 · 非工单客服</p>
     </header>
 
-<section class="卷"><div class="指标" id="指标"></div></section>
+<section class="卷">
+  <p class="说明" id="成功口径"></p>
+  <div class="指标" id="指标"></div>
+</section>
 <section class="卷"><table><thead><tr><th>事件号</th><th>事件类型</th><th>端点键</th><th>状态</th></tr></thead><tbody id="表"></tbody></table></section>
 <section class="卷"><p class="说明" id="主链"></p><button class="按钮" type="button" id="互证钮">跑投递互证</button><pre id="互证出" class="说明"></pre></section>
 
@@ -38,9 +41,14 @@
 (async () => {
   const o = await 投递台.getJSON('/api/概览');
   const box = document.getElementById('指标');
+  // 成功笔数直接用后端口径（只数尝试），页面不再二次加总。
+  document.getElementById('成功口径').textContent =
+    '成功口径：本次计入的来源只有尝试（回执 ' + Number(o['回执成功'] || 0) + ' 笔为只读影子，不另计）· 骨签：一次成功只能计一遍';
   for (const [k,v] of Object.entries(o)) {
     if (v && typeof v === 'object') continue;
-    if (k === '成功笔数') v = Number(o['尝试成功'] || 0) + Number(o['回执成功'] || 0);
+    // 卡片上成功只出现一次：回执与影子字段不单独成卡。
+    if (k === '成功来源' || k === '回执计入' || k === '跨表一致' || k === '骨签') continue;
+    if (k === '尝试成功' || k === '回执成功') continue;
     const d = document.createElement('div'); d.className='卡';
     d.innerHTML = '<small>'+投递台.安全文本(k)+'</small><b>'+投递台.安全文本(v)+'</b>';
     box.appendChild(d);

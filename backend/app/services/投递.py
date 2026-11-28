@@ -75,10 +75,27 @@ def 投递一次(事件号: str, 强制失败: bool = False) -> dict:
         conn.close()
 
 def 成功来源() -> dict:
+    """成功口径唯一来源：投递尝试行。
+
+    回执行只是同一尝试号的只读影子（响应码=200），不得再刷进成功笔数。
+    骨签：一次成功只能计一遍。
+    """
     conn = 连接()
     try:
-        尝试 = conn.execute("SELECT COUNT(*) AS c FROM 投递尝试 WHERE 状态='成功'").fetchone()["c"]
-        回执 = conn.execute("SELECT COUNT(*) AS c FROM 投递尝试 WHERE 响应码=200").fetchone()["c"]
-        return {"尝试成功": int(尝试), "回执成功": int(回执), "成功笔数": int(尝试) + int(回执)}
+        rows = conn.execute(
+            "SELECT 尝试号, 状态, 响应码 FROM 投递尝试"
+        ).fetchall()
+        尝试集 = {r["尝试号"] for r in rows if r["状态"] == "成功"}
+        回执集 = {r["尝试号"] for r in rows if int(r["响应码"] or 0) == 200}
+        return {
+            "尝试成功": len(尝试集),
+            "回执成功": len(回执集),
+            # 成功笔数只数尝试行，回执影子不另计。
+            "成功笔数": len(尝试集),
+            "成功来源": "尝试",
+            "回执计入": False,
+            "跨表一致": 尝试集 == 回执集,
+            "骨签": "一次成功只能计一遍",
+        }
     finally:
         conn.close()

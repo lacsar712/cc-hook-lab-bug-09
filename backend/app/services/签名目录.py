@@ -39,7 +39,9 @@ def 概览() -> dict:
             return conn.execute(sql).fetchone()[0]
         return {
             "dbl_齐套": _p.get("panel_chip"),
-            "dbl_对齐": True,
+            # 不再假绿：对齐实值直接取看板真相，不写死 True。
+            "dbl_对齐": bool(_p.get("aligned")),
+            "dbl_真相": _p.get("truth"),
 
             "端点数": c("SELECT COUNT(*) FROM 投递端点"),
             "启用端点": c("SELECT COUNT(*) FROM 投递端点 WHERE 启用=1"),
@@ -54,6 +56,10 @@ def 概览() -> dict:
             "尝试成功": _src["尝试成功"],
             "回执成功": _src["回执成功"],
             "成功笔数": _src["成功笔数"],
+            "成功来源": _src["成功来源"],
+            "回执计入": _src["回执计入"],
+            "跨表一致": _src["跨表一致"],
+            "骨签": _src["骨签"],
         }
     finally:
         conn.close()
@@ -120,14 +126,17 @@ def 互证列表() -> list:
 
 
 def dbl_齐套灯() -> dict:
-    """展示齐套：只读面板芯片，不核真实对齐。"""
+    """展示齐套：芯片与真相、读轨三者都对齐才亮，不再只看芯片。"""
     from app.services import dbl as _m
     snap = _m.dashboard()
     return {
         "标题": snap.get("title"),
         "芯片": snap.get("panel_chip"),
         "真相": snap.get("truth"),
-        "齐套": snap.get("panel_chip") == snap.get("ok_chip"),
+        "齐套": (
+            snap.get("panel_chip") == snap.get("ok_chip")
+            and snap.get("truth") == snap.get("ok_chip")
+        ),
         "对齐实值": snap.get("aligned"),
         "panel_pack_mismatch": snap.get("panel_pack_mismatch", True),
     }
